@@ -27,7 +27,7 @@ clap-validator validate "$base/CLAP/Convect.clap"
 - Comparaison ponctuelle avec Confine sur 96 000 échantillons, écart maximal nul entre les gains. Le comparateur temporaire dépendait du projet voisin et reste hors du dépôt.
 - Premier relevé de convect-bench sur 10 s par preset, stéréo 48 kHz par blocs de 128, temps écoulé entre 0,45 et 0,70 % de la durée audio. Hors hôte et interface. Le pire bloc de transition, les allocations et la mémoire restent à mesurer.
 - VST3 réussi sous pluginval niveau 5. CLAP a nécessité un arrondi stable des libellés numériques. Le pont peut annoncer une restauration réussie même quand le processeur ignore les données aléatoires. Vérifier ce point à la prochaine évolution du pont.
-- AU compilé et signé localement. auval après installation et essais en station restent à faire pour compléter la validation. Aucun test d’écoute effectué.
+- AU compilé et signé localement. Validation auval réussie avec un avertissement sur Rate. Voir les mesures REAPER ci-dessous.
 
 Résultat CLAP final sur 44 cas — 32 réussites, 11 ignorés, un avertissement pour state-invalid-random, aucun échec. Les trois signatures locales passent codesign --verify.
 
@@ -91,4 +91,40 @@ python3 -B tools/duck.py
 - Les 16 points de référence de MetersTest proviennent de Confine 1b2580a à 48 kHz. Ils couvrent les deux branches pendant les rampes, l’attaque et le relâchement à 0,01 dB près. Le test vérifie les maxima et la consommation des mesures aux trois facteurs. RealtimeTest instrumente aussi la publication.
 - Le script duck.py produit six WAV dans build/ducking avec la même atténuation globale. Une nappe Thermal Bloom reçoit un kick externe à 120 BPM de 1 à 5 s, Effect 85 %, Dry 20 %, seuil −18 dBFS, Release 150 ms. Les fichiers mix-before et mix-after ajoutent le kick après traitement. Les signaux flottants de piste sont identiques au témoin avec le bus déconnecté puis après relâchement à partir de 5 s. Le kick déclenche bien la réduction.
 - Apple M4, moyenne de 20 captures du graphique seul à échelle normale et double, respectivement 0,67 et 1,89 ms en chorus, 2,30 et 6,47 ms en flanger, 1,18 et 3,46 ms en phaser. Ces mesures hors écran excluent la composition de la fenêtre dans une station.
-- VST3 réussi sous pluginval niveaux 5 et 10. CLAP compte 32 réussites, 11 cas ignorés, un avertissement et aucun échec. La validation visuelle dans une station et auval restent à réaliser.
+- VST3 réussi sous pluginval niveaux 5 et 10. CLAP compte 32 réussites, 11 cas ignorés, un avertissement et aucun échec. Le contrôle visuel détaillé en station reste à réaliser.
+
+## Installation et REAPER sur Mac M4
+
+Après compilation Release des trois formats, fermer les hôtes qui utilisent Convect.
+Le script vérifie les signatures, conserve les copies identiques et refuse de remplacer un bundle différent sous `~/Library/Audio/Plug-Ins`.
+
+```sh
+bash scripts/install-macos.sh
+bash scripts/install-macos.sh --check
+auval -v aufx Cvct Cnfp
+python3 -B tools/duck.py
+```
+
+auval réussit avec un avertissement de restitution de la valeur par défaut de Rate. Les deux valeurs normalisées affichées sont 0,506286. REAPER indique 0,510 Hz dans les trois formats.
+
+Pour reproduire le test, utiliser un profil REAPER vierge et dédié. Y faire détecter Convect dans les trois formats, Confine et Contort en VST3. Le script crée 18 pistes dans un projet vide et écrit session.log et Convect.RPP dans le profil. Ne pas changer d’onglet pendant les 45 secondes de lecture. Fermer cette instance après sauvegarde puis lancer le rendu dans une nouvelle instance. Conserver les WAV de build/ducking.
+
+```sh
+host=/Applications/REAPER.app/Contents/MacOS/REAPER
+dir="$PWD/build/validation/reaper"
+mkdir -p "$dir"
+test -f "$dir/reaper.ini" || printf '[REAPER]\n' > "$dir/reaper.ini"
+"$host" -newinst -cfgfile "$dir/reaper.ini" -new "$PWD/scripts/reaper-validation.lua"
+"$host" -newinst -cfgfile "$dir/reaper.ini" -renderproject "$dir/Convect.RPP"
+python3 scripts/analyse-reaper.py "$dir/Convect-render.wav"
+```
+
+REAPER 7.86 arm64, 48 kHz, tampon de 512 échantillons. Le master du projet est à zéro pendant la mesure temps réel et retrouve son niveau avant sauvegarde. Aucune écoute subjective. Les trois fenêtres flottantes s’ouvrent. Les trois enveloppes donnent Chorus, Flanger, Phaser puis Chorus. Chaque piste de ducking annonce 48 échantillons de compensation en lecture, soit 1 ms. Confine et Contort sont chargés sur des pistes séparées hors master.
+
+Le rendu stéréo 24 bits dure 120 secondes. AU, VST3 et CLAP occupent chacun 40 secondes, avec cinq segments de huit secondes dans l’ordre bypass, Mix nul, Chorus fixe, ducking externe et automation. Le kick arrive sur les canaux 3/4. Entre 1 et 5 secondes du segment, la variation RMS par rapport au Chorus vaut respectivement −1,093, −1,099 et −1,097 dB. Le niveau revient à la référence en fin de segment.
+
+### Rappel du bypass CLAP
+
+Avec le bypass interne AU et VST3 et le bypass hôte CLAP (`TrackFX_SetEnabled`), la différence maximale par rapport au pad vaut zéro sur les deux canaux après réouverture, pour le bypass comme pour Mix à zéro. Le projet local correspondant est Convect-final.RPP.
+
+Cas distinct reproduit dans Convect-native.RPP. L’écriture directe de Bypass par `TrackFX_SetParamNormalized` sur CLAP pendant la lecture donne bien 1 avant sauvegarde, avec le FX activé. Après réouverture, le rendu reste traité (écart crête 0,221). Utiliser la case de bypass de REAPER pour conserver cet état. La cause entre hôte, pont et processeur reste à isoler. Ces tests ne couvrent pas les gestes dans l’éditeur ni la navigation au clavier.

@@ -7,7 +7,7 @@ Astra a intégré le moteur stéréo, les transitions, la boucle, le mixage, JUC
 - Le moteur reçoit des blocs flottants en place. Un pointeur droit nul désigne une piste mono. Le bus auxiliaire facultatif est lu avant écriture. L’adaptateur transmet le tempo, la signature et un instantané des 25 paramètres par bloc.
 - Les six programmes usine alimentent les trois moteurs. Le premier chargement utilise Thermal Bloom. Le navigateur natif affiche les six programmes avec accès Classic et Extreme pour chaque moteur.
 - ConvectState v1 contient le numéro de programme et les valeurs physiques par identifiant. Les champs absents retrouvent Init. Les autres versions sont ignorées.
-- Les trois bundles arm64 sont produits sous build/Convect_artefacts/Release avec signature locale ad hoc. Aucune installation automatique.
+- Les trois bundles arm64 sont produits sous build/Convect_artefacts/Release avec signature locale ad hoc. Installation utilisateur explicite avec scripts/install-macos.sh. Les trois formats ont été testés dans REAPER 7.86 sur Apple Silicon. Voir TESTING.md.
 
 ## Réutilisation
 

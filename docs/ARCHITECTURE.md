@@ -44,7 +44,7 @@ D’après THIRD_PARTY.md de Confine, évaluer JUCE 9.0.7 sous AGPL-3.0 et le co
 
 | Priorité | Système | Architecture | Formats prévus | Compilé | Validé en hôte |
 |---|---|---|---|---|---|
-| 1 | macOS | arm64 | AU, VST3, CLAP | Oui, Release | Non |
+| 1 | macOS | arm64 | AU, VST3, CLAP | Oui, Release | REAPER 7.86 arm64, trois formats, voir TESTING.md |
 | 2 | macOS | x86-64 | AU, VST3, CLAP | Non | Non |
 | 2 | Windows et Linux | x86-64 | VST3, CLAP | Non | Non |
 | 3 | Windows et Linux | arm64 | VST3, CLAP selon hôtes et SDK | Non | Non |
