@@ -39,3 +39,7 @@ Même protocole sinusoïdal que l’ADR 0002. Le rendu utilise cette fois les co
 La troisième harmonique de 8 303 Hz tombe à 24 909 Hz dans la zone de transition du dernier demi-bande à 48 kHz. Le 4× temps réel y reste très éloigné du FIR hors ligne de référence (−64,67 dBc). Examiner une pente plus forte si ce défaut est audible.
 
 Le premier creux du flanger reste à moins de 0,021 % de la cible. Sur 63 points entre 100 Hz et 18 kHz, le phaser fixe sans retour s’écarte de son modèle numérique à chaque fréquence interne de moins de 0,001° et de 0,003 dB après compensation. Le modèle dépend de la fréquence interne. À +94 % de retour et Tone 9 400 Hz, le pic dominant du phaser Molten Glass figé passe de 493 à 494 Hz entre 1× et 2×. Pour Jet Furnace à −94 %, le pic passe de 360 à 359 Hz.
+
+## Retour de la seconde écoute
+
+Selon la clé de build/realtime/listening/key.csv, Thermal Bloom A correspond au 2×, Jet Furnace B et Molten Glass B au 1×. Les rendus sont jugés très proches. Ce passage unique ne permet pas de conclure à une préférence reproductible par moteur. On conserve le 2× commun pour le prototype au vu de la réduction du repliement mesurée et de la latence fixe de 48 échantillons. Aucun changement de facteur au rappel des presets. Le 4× reste disponible pour comparaison.

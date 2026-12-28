@@ -6,7 +6,7 @@ Maquette autonome de 1 000 × 746 px, captures des trois modes et documents de c
 
 ## Suivi du prototype
 
-Les trois moteurs, la boucle à fréquence native, le ducking et les six réglages sont intégrés. Voir [les essais réalisés](TESTING.md). Le banc de 63 rendus compensés est disponible. Restent les écoutes à l’aveugle, le kick isolé pour le sidechain, la validation en station du 2× et de la compensation de latence et les relevés pour la vue native.
+Les trois moteurs, la boucle suréchantillonnée en 2× par défaut, le ducking et les six réglages sont intégrés. Voir [les essais réalisés](TESTING.md). Le banc de 63 rendus compensés est disponible. Les deux premières écoutes sont consignées dans les ADR 0002 et 0003. Restent le kick isolé pour le sidechain, la validation en station du 2× et de la compensation de latence et les relevés pour la vue native.
 
 ## Critères de validation
 

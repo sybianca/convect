@@ -21,6 +21,10 @@ Terra a extrait la non-linéarité et ses tests. Luna a préparé les signaux sy
 
 Terra a adapté le filtre de Contort. Luna a préparé le banc CPU et les tests de latence. Astra a intégré la conversion, aligné les commandes et les signaux, complété les essais par impulsion, mesuré les trois formats et retenu le 2× provisoire. Les [résultats](adr/0003-surechantillonnage.md) distinguent le coût du moteur, la latence déclarée et les essais restant en station.
 
+## Écoutes à l’aveugle
+
+Les trois choix de la première écoute confirment le Drive sur la somme. La seconde écoute donne un choix en 2× et deux en 1× avec des écarts jugés faibles. Le prototype conserve le 2× commun. Voir les retours dans les ADR 0002 et 0003.
+
 ## Suite
 
-Recueillir les préférences à l’aveugle et confirmer le compromis de qualité. Préparer les relevés atomiques pour les lignes de flux et la réduction. Porter la vue, les gestes, A/B, Undo et le rappel des phases en Hold. Tester en station le routage, les transitions, le rendu hors ligne et le rappel de session. La qualité musicale reste à évaluer.
+Préparer les relevés atomiques pour les lignes de flux et la réduction. Porter la vue, les gestes, A/B, Undo et le rappel des phases en Hold. Tester en station le routage, les transitions, le rendu hors ligne et le rappel de session. La qualité musicale reste à évaluer.

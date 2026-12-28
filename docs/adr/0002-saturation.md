@@ -27,3 +27,7 @@ Le test de repliement isole le flanger à retard entier de 2 ms, Drive 20 dB, Mi
 À 9 973 Hz, les deux secondes audio demandent environ 8, 15 et 30 ms de calcul moteur seul. Le FIR symétrique hors ligne de 128 × facteur + 1 coefficients est centré par SciPy. En réalisation causale équivalente, les deux conversions coûteraient ensemble 128 échantillons de base, soit 2,67 ms à 48 kHz. Le banc traite tout le moteur à la fréquence supérieure, y compris le direct. Le retard interne du phaser change donc aussi. Pour les trois facteurs, l’écart du premier creux du flanger à 0,25, 1,4 et 3 ms reste au plus de 0,02 %.
 
 Le choix de la somme maintient du grain à retour nul et limite davantage certaines résonances. Les mesures ne départagent ni la préférence musicale ni le bénéfice perceptible de 4×. Prochaine comparaison technique avec un convertisseur temps réel limité à la branche humide, en mesurant le coût des conversions, le retard du bypass et la phase du phaser.
+
+## Retour de la première écoute
+
+Selon la clé de build/listening/key.csv, Thermal Bloom B, Jet Furnace C et Molten Glass A correspondent tous à la somme entrée humide + retour filtré. On retient donc ce placement commun pour les trois moteurs. Cette préférence porte sur les trois extraits testés aux réglages d’usine.
