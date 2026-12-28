@@ -80,6 +80,6 @@ Simulation muette. Les niveaux, la détection à la cadence d’affichage et les
 
 ## Portée du prototype 0.1.0
 
-Les choix sont stockés à partir de zéro, notamment Stages (0, 1, 2 pour 4, 6, 8). Le rappel actuel couvre les paramètres et le programme. A/B, Undo, la phase figée et la vue personnalisée restent à intégrer. L’automation est lue en début de bloc.
+Les choix sont stockés à partir de zéro, notamment Stages (0, 1, 2 pour 4, 6, 8). La vue JUCE et le rappel des deux côtés A/B, du programme et des phases figées sont intégrés. Undo reste local. Glisser les potentiomètres verticalement, maintenir Maj pour le réglage fin, utiliser les flèches au clavier ou double-cliquer pour retrouver Init. Sync remplace Rate par Division. La rangée de ducking reste visible. L’automation est lue en début de bloc.
 
-Le placement du Drive reste expérimental hors ligne. Le facteur de suréchantillonnage est fixé à la compilation du plugin (1×, 2× par défaut ou 4×). Les latences correspondantes sont de 0, 48 ou 72 échantillons. Le facteur ne fait pas partie des sessions. Les 25 paramètres, les six programmes et le format de session restent inchangés.
+Le plugin sature la somme de l’entrée humide et du retour filtré. Le facteur de suréchantillonnage est fixé à la compilation du plugin (1×, 2× par défaut ou 4×). Les latences correspondantes sont de 0, 48 ou 72 échantillons. Le facteur ne fait pas partie des sessions. Les 25 paramètres, les six programmes et le format de session restent inchangés.

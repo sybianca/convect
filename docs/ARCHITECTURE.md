@@ -34,7 +34,7 @@ Comparer 1×, 2× et 4× en suréchantillonnant toute la boucle humide. Les filt
 
 Préallouer deux chaînes à la préparation. Lors d’un changement de moteur ou d’étages, amorcer la seconde à retour nul, augmenter son retour puis fondre linéairement les deux sorties humides sur 40 ms. Garder un seul direct et une seule enveloppe de ducking. Conserver la phase, mettre en attente uniquement la dernière destination si les changements se chevauchent. Effacer les longues lignes par invalidation des lectures anciennes. Mesurer le pic CPU des transitions. Bypass passe en 10 ms au signal original aligné, sans gain ni ducking. Continuer les états pendant le bypass logiciel.
 
-Moteur C++ sans JUCE, adaptateur JUCE pour bus, tempo, paramètres et état, vue alimentée par instantanés atomiques. Préparer les tampons hors traitement, découper les blocs trop grands, aucune allocation, attente, opération disque ou création graphique dans le callback. Traiter les paramètres à leurs offsets si disponibles. Réduction maximale publiée par échange atomique comme dans Confine.
+Moteur C++ sans JUCE, adaptateur JUCE pour bus, tempo, paramètres et état, vue alimentée par instantanés atomiques. Préparer les tampons hors traitement, découper les blocs trop grands, aucune allocation, attente, opération disque ou création graphique dans le callback. Traiter les paramètres à leurs offsets si disponibles. Réduction maximale publiée par échange atomique comme dans Confine. Voir [éditeur et mesures](adr/0004-interface.md) pour le protocole de lecture et les approximations de la vue.
 
 ## Projet autonome et portage
 

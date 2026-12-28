@@ -76,3 +76,19 @@ Pour les formats, configurer avec -DCONVECT_BUILD_PLUGIN=ON et -DCONVECT_OVERSAM
 - 14 tests moteur et 3 tests de format réussis sur le build 2×. Contrôles de latence des trois formats réussis à 1×, 2× et 4×, à 48 kHz. Les impulsions vérifient séparément le direct, le bypass et la sortie retardée du flanger aux cinq fréquences. Le ducking et le bypass automatisé sont comparés au 1× décalé.
 - RealtimeTest compare des blocs de 2 048 à des découpages irréguliers sous automation. Aucune allocation ou libération via les opérateurs C++ ordinaires instrumentés dans le moteur. Cette vérification exclut les allocations alignées, malloc direct, verrous et wrappers hôte.
 - Pluginval niveau 5 affiche une latence de 0 dans sa fiche VST3. Le test direct de IAudioProcessor::getLatencySamples renvoie bien 48 avant et après activation en 2×. La compensation dans une station reste à vérifier.
+
+## Interface native et ducking
+
+La configuration plugin ajoute EditorTest. Le banc crée un éditeur JUCE en mémoire et lui fournit des blocs audio. Pour recréer les captures et mesurer uniquement le tracé du graphique, depuis la racine du dépôt en Release, utiliser deux exécutions séparées.
+
+```sh
+CONVECT_SNAPSHOTS="$PWD/build/screens" build/convect-editor-test
+CONVECT_UI_BENCH=1 build/convect-editor-test
+python3 -B tools/duck.py
+```
+
+- 19 tests CTest réussis dont 15 indépendants de JUCE. Les essais de la vue couvrent déplacement horizontal et vertical, Undo groupé, préservation de l’automation indépendante, A/B, Sync, Hold, restauration de session, bypass et bus auxiliaire mono ou stéréo avec signal à droite uniquement. Les images du graphique figé restent identiques sur plusieurs blocs, puis changent séparément en retirant Drive et Feedback.
+- Les 16 points de référence de MetersTest proviennent de Confine 1b2580a à 48 kHz. Ils couvrent les deux branches pendant les rampes, l’attaque et le relâchement à 0,01 dB près. Le test vérifie les maxima et la consommation des mesures aux trois facteurs. RealtimeTest instrumente aussi la publication.
+- Le script duck.py produit six WAV dans build/ducking avec la même atténuation globale. Une nappe Thermal Bloom reçoit un kick externe à 120 BPM de 1 à 5 s, Effect 85 %, Dry 20 %, seuil −18 dBFS, Release 150 ms. Les fichiers mix-before et mix-after ajoutent le kick après traitement. Les signaux flottants de piste sont identiques au témoin avec le bus déconnecté puis après relâchement à partir de 5 s. Le kick déclenche bien la réduction.
+- Apple M4, moyenne de 20 captures du graphique seul à échelle normale et double, respectivement 0,67 et 1,89 ms en chorus, 2,30 et 6,47 ms en flanger, 1,18 et 3,46 ms en phaser. Ces mesures hors écran excluent la composition de la fenêtre dans une station.
+- VST3 réussi sous pluginval niveaux 5 et 10. CLAP compte 32 réussites, 11 cas ignorés, un avertissement et aucun échec. La validation visuelle dans une station et auval restent à réaliser.

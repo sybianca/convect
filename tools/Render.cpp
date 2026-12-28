@@ -20,7 +20,7 @@ int main(int argc, char** argv) try {
         return out.flush() ? 0 : 1;
     }
     if (argc < 6) {
-        std::cerr << "source SCENE OUT | IN OUT RATE PRESET sum|return|output [os=1|2|4] [id=value ...]\n";
+        std::cerr << "source SCENE OUT | IN OUT RATE PRESET sum|return|output [os=1|2|4] [key=MONO] [id=value ...]\n";
         return 2;
     }
     const int rate = std::stoi(argv[3]), index = std::stoi(argv[4]);
@@ -29,8 +29,13 @@ int main(int argc, char** argv) try {
         (route!="sum" && route!="return" && route!="output")) return 2;
     auto p = preset(index);
     int factor = 1;
+    std::string keyPath;
     for (int i=6; i<argc; ++i) {
         const std::string arg(argv[i]);
+        if (arg.starts_with("key=")) {
+            keyPath=arg.substr(4);
+            continue;
+        }
         if (arg == "os=1" || arg == "os=2" || arg == "os=4") {
             factor = arg.back()-'0';
             continue;
@@ -57,9 +62,17 @@ int main(int argc, char** argv) try {
     const size_t latency = engine.latencySamples();
     l.resize(l.size()+latency);
     r.resize(r.size()+latency);
+    std::vector<float> key;
+    if (!keyPath.empty()) {
+        std::ifstream side(keyPath,std::ios::binary|std::ios::ate);
+        if (side.tellg()!=bytes) return 2;
+        key.resize(l.size());
+        side.seekg(0);
+        if (!side.read(reinterpret_cast<char*>(key.data()),bytes)) return 1;
+    }
     const auto start = std::chrono::steady_clock::now();
     for (size_t i=0; i<l.size(); i+=128)
-        engine.process(l.data()+i,r.data()+i,nullptr,nullptr,int(std::min<size_t>(128,l.size()-i)),p);
+        engine.process(l.data()+i,r.data()+i,key.empty() ? nullptr : key.data()+i,nullptr,int(std::min<size_t>(128,l.size()-i)),p);
     std::cout << std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count() << '\n';
     std::ofstream out(argv[2],std::ios::binary);
     for (size_t i=latency; i<l.size(); ++i) {
