@@ -38,6 +38,9 @@ public:
         .withInput("Input", AudioChannelSet::stereo(), true)
         .withOutput("Output", AudioChannelSet::stereo(), true)
         .withInput("Sidechain", AudioChannelSet::stereo(), false)) {
+        Oversampler converter;
+        converter.prepare(CONVECT_OVERSAMPLING);
+        setLatencySamples(converter.latencySamples());
         for (size_t i=0; i<specs.size(); ++i) {
             const auto& s = specs[i];
             const auto p = static_cast<Param>(i);
@@ -69,7 +72,10 @@ public:
             (b.inputBuses.size() < 2 || b.inputBuses[1].isDisabled() ||
              b.inputBuses[1] == AudioChannelSet::mono() || b.inputBuses[1] == AudioChannelSet::stereo());
     }
-    void prepareToPlay(double fs, int) override { engine.prepare(fs); }
+    void prepareToPlay(double fs, int) override {
+        engine.prepare(fs,Placement::Sum,CONVECT_OVERSAMPLING);
+        setLatencySamples(engine.latencySamples());
+    }
     void releaseResources() override {}
     void processBlock(AudioBuffer<float>& buffer, MidiBuffer&) override {
         ScopedNoDenormals guard;
