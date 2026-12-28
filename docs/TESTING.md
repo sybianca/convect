@@ -139,3 +139,29 @@ Essais interactifs dans les fenêtres flottantes AU, VST3 et CLAP sur leurs pist
 Pour AU et VST3, les pistes 5 et 10 ont été lues en boucle sur 24–32 s et 64–72 s. Les journaux de paramètres REAPER confirment les valeurs du glisser, le passage de Mix à 49 %, les huit étages et la commutation Sidechain → Input → Sidechain. Les deux fenêtres passent de 2 000 × 1 514 à 1 498 × 1 160 pixels, barre de l’hôte comprise. À cette taille, les boutons 6 et 8 stages ont été utilisés en AU et les commandes de modulation et de source en VST3. Ces essais interactifs précèdent la correction de précision de Rate. Le rendu de référence a ensuite été rejoué avec les trois versions réinstallées.
 
 Comparaison des fichiers PCM Convect-validated.wav et Convect-rate.wav sur les trois formats. Bypass, Mix nul, Chorus fixe et ducking sont identiques échantillon par échantillon. Sur le segment automatisé, les écarts crête absolus sont de 0,0000395 en AU, 0,0000519 en VST3 et 0,0000878 en CLAP. Cette comparaison ne sépare pas les variations entre rendus de celles dues au changement de précision.
+
+## Ableton Live 11 Suite 11.3.43 sur Apple Silicon
+
+Essais avec les versions installées après correction de Rate. Live a détecté et chargé Convect AUv2 et VST3 0.1.0 sur deux pistes audio du même Set. Le journal de Live confirme la restauration des deux instances à la réouverture. Il indique aussi que la lecture d’un état séparé du contrôleur VST3 est non implémentée. Le Set contient bien ProcessorState. Ces essais ne vérifient pas le rappel de chaque réglage personnalisé.
+
+Le Set de base a été enregistré dans Live. Les copies de test ont été préparées en éditant l’arrangement et les enveloppes du fichier ALS, puis ouvertes et rendues dans Live. En lecture temps réel à 48 kHz avec un tampon de 512 échantillons, le transport a avancé de 5.1.1 à 12.1.1 en passant par les deux pistes. Le master était à zéro dans cette copie. Aucune écoute subjective, mesure de décrochage ou mesure de latence propre à Live.
+
+### Reproduction
+
+1. Générer pad.wav avec `python3 -B tools/duck.py`. À 120 BPM, placer ce même fichier sans Warp sur trois pistes de l’arrangement aux mesures 1, 5 et 9. Laisser la première sans effet, puis charger Convect AU et VST3 sur les deux autres avec Thermal Bloom.
+2. Enregistrer et rouvrir le Set. Exporter le master sans normalisation. Dans Comparison.als, les modulations démarrent à des instants différents. Les deux sorties sont stéréo et traitées. Ne pas exiger leur égalité.
+3. Dans Automation.als, automatiser Depth à zéro sur les deux pistes traitées et Mix de 0 à 48 % entre les temps 4 et 4,1 après le début de chaque clip, soit de 2 à 2,05 secondes. Exporter à nouveau. Le rendu local AIFF stéréo 24 bits à 44,1 kHz utilise le dithering triangulaire de Live. Le script compare les trois premières tranches de huit secondes et ignore les huit secondes finales de silence.
+4. Convertir en WAV flottant sans changer la fréquence puis analyser avec NumPy et SciPy.
+
+```sh
+cd build/validation/live
+afconvert -f WAVE -d LEF32 Automation.aif auto.wav
+python3 ../../../scripts/analyse-live.py auto.wav
+```
+
+| Mesure RMS en amplitude linéaire | AU | VST3 |
+|---|---:|---:|
+| Écart au signal sec pendant la première seconde | 8,41 × 10⁻⁸ | 8,45 × 10⁻⁸ |
+| Écart au signal sec de 3 à 5 s | 0,0895 | 0,0895 |
+
+Sur huit secondes, l’écart RMS AU/VST3 vaut 8,43 × 10⁻⁸. Le script rejette bien le rendu sans automation utilisé comme contrôle négatif. Mix à zéro ne teste pas le bypass interne. Le sidechain externe et les interactions détaillées avec les éditeurs restent à contrôler dans Live. Logic Pro est indisponible.
