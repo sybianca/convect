@@ -5,6 +5,7 @@
 #include "Phaser.h"
 #include "Ducker.h"
 #include "Modulation.h"
+#include "Meters.h"
 #include "Parameters.h"
 #include "Ramp.h"
 #include "Saturation.h"
@@ -81,6 +82,7 @@ class Engine {
     // A single converter pair per channel, shared by both chains during fades.
     Oversampler converters[2];
     int factor = 1;
+    float internalRate{};
     struct Frame {
         Parameters controls;
         Ducker::Gains duck;
@@ -106,6 +108,7 @@ public:
         if (!(fs > 0) || !std::isfinite(fs)) fs = 48000;
         for (auto& chain : chains)
             for (auto& ch : chain.channels) ch.prepare(fs*factor);
+        internalRate = float(fs*factor);
         lfo.prepare(fs*factor);
         detector.prepare(fs);
         fadeLength = std::max(1,int(std::lround(.04*fs)));
@@ -114,8 +117,15 @@ public:
         fresh = true;
     }
 
+    void restorePhase(double first,double second) noexcept {
+        lfo.restore(first,second);
+        // Keep the restored phase fixed until Hold reaches the wet branch.
+        priming = latencySamples()/2;
+    }
+
     void process(float* left, float* right, const float* sideL, const float* sideR,
-                 int count, Parameters target, double bpm=120, int num=4, int den=4) noexcept {
+                 int count, Parameters target, double bpm=120, int num=4, int den=4, MeterFrame* meter=nullptr) noexcept {
+        if (meter) *meter = {};
         if (count <= 0) return;
         for (size_t i=0; i<specs.size(); ++i) {
             auto id = static_cast<P>(i);
@@ -190,6 +200,18 @@ public:
             };
             left[j] = mix(0,right ? mid+side : mid);
             if (right) right[j] = mix(1,mid-side);
+            if (meter) {
+                meter->input = std::max({meter->input,std::abs(x[0]),std::abs(x[1])});
+                meter->output = std::max({meter->output,std::abs(left[j]),right ? std::abs(right[j]) : 0.f});
+                meter->reduction = std::max(meter->reduction,out.duck.reductionDb*(1-post[P::bypass]));
+                if (j==count-1) {
+                    meter->controls = controls;
+                    meter->phase1 = startPhase.phase(false);
+                    meter->phase2 = startPhase.phase(true);
+                    meter->sampleRate = internalRate;
+                    meter->valid = true;
+                }
+            }
             cursor = (cursor+1)%historySize;
         }
     }

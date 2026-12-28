@@ -27,6 +27,8 @@ int main() {
     // The same automation events must sound the same across host block splits.
     for (int factor : {1,2,4}) {
         Engine full, split;
+        Meters meters;
+        MeterFrame frame;
         for (int fs : {44100,48000,88200,96000,192000}) {
             full.prepare(fs,Placement::Sum,factor);
             split.prepare(fs,Placement::Sum,factor);
@@ -46,7 +48,8 @@ int main() {
                     key[j] = j==10 ? 1.f : 0.f;
                 }
                 processing = true;
-                full.process(l.data(),r.data(),key.data(),nullptr,2048,p);
+                full.process(l.data(),r.data(),key.data(),nullptr,2048,p,120,4,4,&frame);
+                meters.publish(frame);
                 for (int pos=0;pos<2048;) {
                     int n = std::min(2048-pos,1+(pos*7)%127);
                     split.process(a.data()+pos,b.data()+pos,key.data()+pos,nullptr,n,p);
