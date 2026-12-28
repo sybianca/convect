@@ -46,3 +46,6 @@ if(APPLE AND CONVECT_BUILD_PLUGIN)
       VERBATIM)
   endforeach()
 endif()
+
+add_executable(convect-render tools/Render.cpp)
+target_link_libraries(convect-render PRIVATE convect-engine)

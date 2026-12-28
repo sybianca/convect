@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Convect · Écoute à l’aveugle</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui,-apple-system,sans-serif;background:#17191b;color:#e8e9e6}*{box-sizing:border-box}body{margin:0}main{max-width:980px;margin:36px auto;padding:32px;background:#282b2d;border:1px solid #44494c;border-radius:12px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}h1{font-size:25px;margin:0 0 8px}p{color:#b4b9bb;line-height:1.55;margin:5px 0} .tag{font-size:12px;color:#9acdf4;border:1px solid #52616b;border-radius:99px;padding:5px 10px}.group{margin-top:24px;padding:20px;background:#202426;border:1px solid #41474a;border-radius:9px}.group h2{font-size:17px;margin:0 0 14px}.players{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.player{border:1px solid #41484c;border-radius:7px;padding:12px;background:#191d1f}.player.active{border-color:#95cafa}.player label{display:block;color:#aeb8bf;font-size:12px;margin-bottom:8px}button{background:#292e31;color:#f0f2f2;border:1px solid #596166;border-radius:5px;padding:8px 13px;font:inherit;cursor:pointer}button:hover{border-color:#a7d7fa}button:disabled{opacity:.5;cursor:default}.transport{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}.transport button.primary{background:#c9e6fa;color:#172129;border-color:#c9e6fa;font-weight:650}input[type=range]{accent-color:#9bd1f7}.timeline{flex:1;min-width:160px}.volume{width:120px}.readout{font-variant-numeric:tabular-nums;color:#c0c8cc;min-width:90px}.note{font-size:13px;margin-top:17px}.error{color:#ffb98a;min-height:20px}@media(max-width:650px){main{margin:0;padding:20px;border-radius:0}.players{grid-template-columns:1fr}header{display:block}.tag{display:inline-block;margin-top:12px}}
+</style><main><header><div><h1>Convect <span style="color:#9acdf4">/ Écoute comparative</span></h1><p>Écoute les trois rendus A, B et C à niveau égal. Les lettres changent de sens selon le preset. Compare aussi en mono.</p></div><span class="tag">LECTURE LOCALE · WAV STÉRÉO</span></header>
+<div id="groups"></div><div class="transport"><button id="play" class="primary">▶ Lecture</button><button id="loop">Boucle : oui</button><label><input id="mono" type="checkbox"> Mono</label><input id="seek" class="timeline" type="range" min="0" max="1" step="0.001" value="0"><span id="time" class="readout">0:00 / 0:00</span><label>Volume <input id="volume" class="volume" type="range" min="0" max="0.65" step="0.01" value="0.35"></label></div><p class="note">Choisis un rendu A, B ou C dans un groupe. Les changements utilisent un fondu court. Les deux dernières secondes laissent entendre la résonance après l’arrêt du signal.</p><p id="status" class="error" role="status"></p></main>
+<script>
+const groups = [
+  ['Thermal Bloom','thermal','Nappe · densité et mouvement'],
+  ['Jet Furnace','jet','Percussions · attaque et résonance'],
+  ['Molten Glass','molten','Note tenue · grain et stabilité']
+];
+const $ = id => document.getElementById(id);
+const files = new Map(), ctx = new AudioContext(), master = ctx.createGain();
+master.gain.value = +$('volume').value;
+master.channelCountMode = 'explicit';
+master.channelCount = 2;
+master.channelInterpretation = 'speakers';
+master.connect(ctx.destination);
+let current, started, offset = 0, loop = true, active = [];
+const playing = () => active.length > 0;
+const duration = () => current ? files.get(current.dataset.file).duration : 8;
+const elapsed = () => playing() ? (offset + ctx.currentTime - started) % duration() : offset;
+
+function stop() {
+  for (const {src,gain} of active) {
+    src.onended = null;
+    src.stop();
+    src.disconnect();
+    gain.disconnect();
+  }
+  active = [];
+  $('play').textContent = '▶ Lecture';
+}
+
+function play(pos) {
+  stop();
+  offset = pos % duration();
+  started = ctx.currentTime;
+  const group = current.dataset.group;
+  for (const letter of 'ABC') {
+    const src = ctx.createBufferSource(), gain = ctx.createGain();
+    src.buffer = files.get(group+'-'+letter+'.wav');
+    src.loop = loop;
+    src.connect(gain).connect(master);
+    gain.gain.value = +(letter === current.dataset.letter);
+    active.push({src,gain,letter});
+    src.start(started,offset);
+  }
+  active[0].src.onended = () => { stop(); offset = 0; };
+  $('play').textContent = 'Ⅱ Pause';
+}
+
+async function choose(button) {
+  await ctx.resume();
+  const same = current?.dataset.group === button.dataset.group;
+  current = button;
+  for (const el of document.querySelectorAll('.player'))
+    el.classList.toggle('active',el.contains(current));
+  if (!playing() || !same) return play(same ? offset : 0);
+  const t = ctx.currentTime;
+  for (const {gain,letter} of active) {
+    const v = gain.gain.value;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(v,t);
+    gain.gain.linearRampToValueAtTime(+(letter === button.dataset.letter),t+.025);
+  }
+}
+
+async function preload() {
+  $('status').textContent = 'Chargement des extraits…';
+  for (const [title,key,detail] of groups) {
+    const section = document.createElement('section');
+    section.className = 'group';
+    section.innerHTML = '<h2>'+title+'　<small style="color:#99bbd3">'+detail+'</small></h2><div class="players"></div>';
+    for (const letter of 'ABC') {
+      const row = document.createElement('div'), button = document.createElement('button');
+      row.className = 'player';
+      button.textContent = 'Écouter '+letter;
+      button.dataset.group = key;
+      button.dataset.letter = letter;
+      button.dataset.file = key+'-'+letter+'.wav';
+      button.disabled = true;
+      button.onclick = () => choose(button);
+      row.append(button);
+      section.lastChild.append(row);
+    }
+    $('groups').append(section);
+  }
+  const buttons = [...document.querySelectorAll('.player button')];
+  await Promise.all(buttons.map(async button => {
+    const file = button.dataset.file;
+    const r = await fetch(window.audioFiles?.[file] ?? file);
+    if (!r.ok) throw Error(file);
+    files.set(file,await ctx.decodeAudioData(await r.arrayBuffer()));
+  }));
+  buttons.forEach(b => b.disabled = false);
+  $('status').textContent = '';
+}
+$('play').onclick = async () => {
+  if (!current) return document.querySelector('.player button').click();
+  if (playing()) { offset = elapsed(); stop(); }
+  else { await ctx.resume(); play(offset); }
+};
+$('loop').onclick = e => {
+  loop = !loop;
+  e.target.textContent = 'Boucle : '+(loop?'oui':'non');
+  if (playing()) play(elapsed());
+};
+$('mono').onchange = e => master.channelCount = e.target.checked ? 1 : 2;
+$('seek').oninput = e => {
+  const pos = +e.target.value * duration();
+  if (playing()) play(pos); else offset = pos;
+};
+$('volume').oninput = e => master.gain.setTargetAtTime(+e.target.value,ctx.currentTime,.02);
+setInterval(() => {
+  const t = elapsed();
+  $('seek').value = t/duration();
+  $('time').textContent = t.toFixed(1)+' / '+duration().toFixed(1)+' s';
+},80);
+preload().catch(() => $('status').textContent = 'Chargement impossible. Ouvrir le fichier généré par compare.py.');
+</script></html>
