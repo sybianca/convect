@@ -27,7 +27,7 @@ clap-validator validate "$base/CLAP/Convect.clap"
 - Comparaison ponctuelle avec Confine sur 96 000 échantillons, écart maximal nul entre les gains. Le comparateur temporaire dépendait du projet voisin et reste hors du dépôt.
 - Premier relevé de convect-bench sur 10 s par preset, stéréo 48 kHz par blocs de 128, temps écoulé entre 0,45 et 0,70 % de la durée audio. Hors hôte et interface. Le pire bloc de transition, les allocations et la mémoire restent à mesurer.
 - VST3 réussi sous pluginval niveau 5. CLAP a nécessité un arrondi stable des libellés numériques. Le pont peut annoncer une restauration réussie même quand le processeur ignore les données aléatoires. Vérifier ce point à la prochaine évolution du pont.
-- AU compilé et signé localement. Validation auval réussie avec un avertissement sur Rate. Voir les mesures REAPER ci-dessous.
+- AU compilé et signé localement. Validation auval réussie sans avertissement. Voir les mesures REAPER ci-dessous.
 
 Résultat CLAP final sur 44 cas — 32 réussites, 11 ignorés, un avertissement pour state-invalid-random, aucun échec. Les trois signatures locales passent codesign --verify.
 
@@ -105,7 +105,7 @@ auval -v aufx Cvct Cnfp
 python3 -B tools/duck.py
 ```
 
-auval réussit avec un avertissement de restitution de la valeur par défaut de Rate. Les deux valeurs normalisées affichées sont 0,506286. REAPER indique 0,510 Hz dans les trois formats.
+auval réussit sans avertissement. Rate conserve sa plage de 0,020 à 12 Hz et son défaut de 0,510 Hz. Avant correction, l’aller-retour de la valeur normalisée passait de 0,5062863827 à 0,5062863231 sur arm64. Les deux valeurs semblaient identiques à six décimales. Le calcul du rapport de logarithmes en double précision avant conversion en float élimine cet écart. ParametersTest vérifie l’égalité exacte après relecture de chaque défaut logarithmique.
 
 Pour reproduire le test, utiliser un profil REAPER vierge et dédié. Y faire détecter Convect dans les trois formats, Confine et Contort en VST3. Le script crée 18 pistes dans un projet vide et écrit session.log et Convect.RPP dans le profil. Ne pas changer d’onglet pendant les 45 secondes de lecture. Fermer cette instance après sauvegarde puis lancer le rendu dans une nouvelle instance. Conserver les WAV de build/ducking.
 
@@ -129,11 +129,13 @@ Le projet de régression Convect-native.RPP a été rouvert avec la correction, 
 
 ### Ergonomie en lecture dans REAPER
 
-Essais interactifs dans la fenêtre flottante CLAP sur la piste de ducking, master coupé, affichage Retina 2×. Contrôles effectués à la taille initiale et après réduction à environ 75 %.
+Essais interactifs dans les fenêtres flottantes AU, VST3 et CLAP sur leurs pistes de ducking, master coupé, affichage Retina 2×. Contrôles effectués à la taille initiale et après réduction à environ 75 %.
 
 - Parcours des six presets dans B. Undo revient de Soft Current à Molten Glass. A rappelle Thermal Bloom et son routage Sidechain. Le bouton Bypass passe de Off à On puis Off sans désactiver le FX hôte.
 - Après libération de Hold, un glisser sur le graphique fait passer Center de 17 à 22,50 ms et Depth de 0 à 44,57 %. La flèche haut fait passer Mix de 48 à 49 %. Tab déplace le focus visible sur Output.
 - Sync remplace Rate par Division. Negative inverse le feedback de +68 à −68 %. Les huit étages du Phaser, les graduations logarithmiques et le panneau de ducking restent visibles à taille réduite. Le témoin de réduction affiche notamment 2,3 dB pendant la boucle.
 - L’essai a révélé un ancien nom de mode dans la banque après édition manuelle. L’éditeur indique désormais le mode actif suivi de « Edited » quand le mode diffère du preset de départ. Le test EditorTest couvre ce libellé et son annulation.
 
-Les essais AU et VST3 couvrent l’ouverture de fenêtre et l’automation. Les gestes détaillés ci-dessus ont été effectués en CLAP uniquement.
+Pour AU et VST3, les pistes 5 et 10 ont été lues en boucle sur 24–32 s et 64–72 s. Les journaux de paramètres REAPER confirment les valeurs du glisser, le passage de Mix à 49 %, les huit étages et la commutation Sidechain → Input → Sidechain. Les deux fenêtres passent de 2 000 × 1 514 à 1 498 × 1 160 pixels, barre de l’hôte comprise. À cette taille, les boutons 6 et 8 stages ont été utilisés en AU et les commandes de modulation et de source en VST3. Ces essais interactifs précèdent la correction de précision de Rate. Le rendu de référence a ensuite été rejoué avec les trois versions réinstallées.
+
+Comparaison des fichiers PCM Convect-validated.wav et Convect-rate.wav sur les trois formats. Bypass, Mix nul, Chorus fixe et ducking sont identiques échantillon par échantillon. Sur le segment automatisé, les écarts crête absolus sont de 0,0000395 en AU, 0,0000519 en VST3 et 0,0000878 en CLAP. Cette comparaison ne sépare pas les variations entre rendus de celles dues au changement de précision.

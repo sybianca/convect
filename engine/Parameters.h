@@ -87,7 +87,8 @@ inline float normalize(Param p, float value) noexcept {
     const auto& s = specs[paramIndex(p)];
     value = sanitize(p, value);
     if (s.logarithmic)
-        return std::log(value / s.min) / std::log(s.max / s.min);
+        // Round only the final ratio so the Rate default survives host readback.
+        return static_cast<float>(std::log(double(value) / s.min) / std::log(double(s.max) / s.min));
     return (value - s.min) / (s.max - s.min);
 }
 

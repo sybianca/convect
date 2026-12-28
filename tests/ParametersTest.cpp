@@ -12,6 +12,13 @@ int main() {
     CHECK(p[Param::chorus_style] == 2);
     CHECK(std::abs(normalize(Param::rate, 0.51f) - 0.506f) < 0.01f);
     CHECK(std::abs(denormalize(Param::rate, normalize(Param::rate, 0.51f)) - 0.51f) < 1e-5f);
+    // auval compares the normalised default exactly after writing it back.
+    for (std::size_t i = 0; i < specs.size(); ++i) {
+        if (!specs[i].logarithmic) continue;
+        const auto id = static_cast<Param>(i);
+        const auto n = normalize(id, specs[i].initial);
+        CHECK(normalize(id, denormalize(id, n)) == n);
+    }
     CHECK(sanitize(Param::depth, -5) == 0);
     CHECK(sanitize(Param::depth, 200) == 100);
     CHECK(sanitize(Param::rate, NAN) == specs[static_cast<std::size_t>(Param::rate)].initial);
