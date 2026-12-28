@@ -33,7 +33,20 @@ if(CONVECT_BUILD_PLUGIN)
     BUNDLE_ID org.convect.audio.modulation PLUGIN_MANUFACTURER_CODE Cnfp
     PLUGIN_CODE Cvct FORMATS ${formats} VST3_CATEGORIES Fx Modulation
     COPY_PLUGIN_AFTER_BUILD FALSE VST3_AUTO_MANIFEST FALSE)
+  juce_add_binary_data(convect-fonts HEADER_NAME ConvectFonts.h NAMESPACE convectfonts
+    SOURCES ui/fonts/IBMPlexSans-Regular.ttf ui/fonts/IBMPlexSans-SemiBold.ttf)
+  set_target_properties(convect-fonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  target_include_directories(Convect PRIVATE ui)
   target_sources(Convect PRIVATE plugin/Processor.cpp)
+  target_link_libraries(Convect PRIVATE convect-fonts)
+  if(BUILD_TESTING)
+    add_executable(convect-editor-test tests/plugin/EditorTest.cpp)
+    target_include_directories(convect-editor-test PRIVATE libs/JUCE/modules ui)
+    target_compile_definitions(convect-editor-test PRIVATE JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1
+      JUCE_MODULE_AVAILABLE_juce_audio_utils=1)
+    target_link_libraries(convect-editor-test PRIVATE Convect convect-engine convect-fonts)
+    add_test(NAME EditorTest COMMAND convect-editor-test)
+  endif()
   set_property(SOURCE plugin/Processor.cpp APPEND PROPERTY COMPILE_DEFINITIONS CONVECT_OVERSAMPLING=${CONVECT_OVERSAMPLING})
   target_compile_definitions(Convect PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
   target_link_libraries(Convect PRIVATE convect-engine juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags)

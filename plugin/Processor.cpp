@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Engine.h"
+#include "Editor.h"
 
 namespace convect {
 using namespace juce;
@@ -16,23 +17,8 @@ static StringArray labels(Param p) {
     }
 }
 
-class Processor final : public AudioProcessor {
+class Processor final : public AudioProcessor, public ui::Model {
     Engine engine;
-    std::array<RangedAudioParameter*, specs.size()> controls{};
-    std::atomic<int> program{1};
-
-    Parameters snapshot() const {
-        Parameters result;
-        for (size_t i=0; i<controls.size(); ++i)
-            result.values[i] = controls[i]->convertFrom0to1(controls[i]->getValue());
-        return result;
-    }
-
-    void apply(const Parameters& p) {
-        for (size_t i=0; i<controls.size(); ++i)
-            controls[i]->setValueNotifyingHost(controls[i]->convertTo0to1(p.values[i]));
-    }
-
 public:
     Processor() : AudioProcessor(BusesProperties()
         .withInput("Input", AudioChannelSet::stereo(), true)
@@ -73,7 +59,10 @@ public:
              b.inputBuses[1] == AudioChannelSet::mono() || b.inputBuses[1] == AudioChannelSet::stereo());
     }
     void prepareToPlay(double fs, int) override {
+        MeterFrame previous;
+        meters.read(previous);
         engine.prepare(fs,Placement::Sum,CONVECT_OVERSAMPLING);
+        if (previous.valid && get(Param::hold)) engine.restorePhase(previous.phase1,previous.phase2);
         setLatencySamples(engine.latencySamples());
     }
     void releaseResources() override {}
@@ -91,10 +80,17 @@ public:
                     den = sig->denominator;
                 }
             }
+        const auto request = phaseRequest.exchange(empty);
+        if (request!=empty) {
+            const auto phases = std::bit_cast<std::array<float,2>>(request);
+            engine.restorePhase(phases[0],phases[1]);
+        }
+        MeterFrame frame;
         engine.process(main.getWritePointer(0), main.getNumChannels()>1 ? main.getWritePointer(1) : nullptr,
             aux.getNumChannels()>0 ? aux.getReadPointer(0) : nullptr,
             aux.getNumChannels()>1 ? aux.getReadPointer(1) : nullptr,
-            buffer.getNumSamples(), snapshot(), bpm, num, den);
+            buffer.getNumSamples(), snapshot(), bpm, num, den, &frame);
+        if (frame.valid) meters.publish(frame);
     }
 
     AudioProcessorParameter* getBypassParameter() const override { return controls[paramIndex(Param::bypass)]; }
@@ -113,25 +109,26 @@ public:
         }
     }
     bool hasEditor() const override { return true; }
-    AudioProcessorEditor* createEditor() override { return new GenericAudioProcessorEditor(*this); }
+    AudioProcessorEditor* createEditor() override { return new ui::Editor(*this,*this); }
 
     void getStateInformation(MemoryBlock& data) override {
         XmlElement root("ConvectState");
         root.setAttribute("version",1);
-        root.setAttribute("program",program.load());
-        const auto p = snapshot();
-        for (size_t i=0; i<specs.size(); ++i)
-            root.setAttribute(specs[i].id,double(p.values[i]));
+        const ScopedLock lock(session);
+        root.setAttribute("slotB",slotB);
+        writeSlot(root,capture());
+        writeSlot(*root.createNewChildElement("Alternate"),other);
         copyXmlToBinary(root,data);
     }
     void setStateInformation(const void* data,int size) override {
         auto root = getXmlFromBinary(data,size);
         if (!root || !root->hasTagName("ConvectState") || root->getIntAttribute("version") != 1) return;
-        Parameters p;
-        for (size_t i=0; i<specs.size(); ++i)
-            p.values[i] = sanitize(static_cast<Param>(i),float(root->getDoubleAttribute(specs[i].id,specs[i].initial)));
-        program = jlimit(0,getNumPrograms()-1,root->getIntAttribute("program",1));
-        apply(p);
+        const ScopedLock lock(session);
+        slotB=root->getBoolAttribute("slotB");
+        const auto* alternate=root->getChildByName("Alternate");
+        other=alternate ? readSlot(*alternate) : State{preset(0),0};
+        undoStack.clear();
+        recall(readSlot(*root),false);
     }
 };
 }
