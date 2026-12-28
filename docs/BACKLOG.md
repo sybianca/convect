@@ -6,7 +6,7 @@ Maquette autonome de 1 000 × 746 px, captures des trois modes et documents de c
 
 ## Suivi du prototype
 
-Les trois moteurs, la boucle à fréquence native, le ducking et les six réglages sont intégrés. Voir [les essais réalisés](TESTING.md). Priorité au banc comparatif à niveau compensé et aux relevés pour la vue native.
+Les trois moteurs, la boucle à fréquence native, le ducking et les six réglages sont intégrés. Voir [les essais réalisés](TESTING.md). Le banc de 63 rendus compensés est disponible. Restent les écoutes à l’aveugle, le kick isolé pour le sidechain, les filtres de suréchantillonnage temps réel et les relevés pour la vue native.
 
 ## Critères de validation
 

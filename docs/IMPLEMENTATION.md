@@ -13,6 +13,10 @@ Astra a intégré le moteur stéréo, les transitions, la boucle, le mixage, JUC
 
 Confine fournit le modèle de rampe linéaire et le détecteur adapté aux deux branches. Contort fournit les conventions de séparation CMake, d’identification et de signature. Les deux utilisent une vue native et des validateurs hors hôte. Knob, SourceSwitch, DuckMeter et CompareBar de Confine sont candidats au portage après découplage de leur contexte. Les sources et licences sont recensées dans THIRD_PARTY.md à la racine.
 
+## Phase 3 — Premier banc comparatif
+
+Terra a extrait la non-linéarité et ses tests. Luna a préparé les signaux synthétiques et le lecteur. Astra a intégré les chemins, corrigé la continuité à Drive nul, stabilisé le signal de référence et synchronisé les trois lectures. Les 63 [rendus reproductibles](TESTING.md) comparent la position du Drive, le Mix et les facteurs de suréchantillonnage. Voir [les mesures](adr/0002-saturation.md).
+
 ## Suite
 
-Comparer à niveau égal la saturation interne et celle de sortie, mesurer le repliement et l’accordage, puis choisir le suréchantillonnage. Préparer les relevés atomiques pour les lignes de flux et la réduction. Porter la vue, les gestes, A/B, Undo et le rappel des phases en Hold. Tester en station le routage, les transitions, le rendu hors ligne et le rappel de session. La qualité musicale reste à évaluer.
+Recueillir les préférences à l’aveugle et mesurer les conversions en temps réel avant de choisir le suréchantillonnage. Préparer les relevés atomiques pour les lignes de flux et la réduction. Porter la vue, les gestes, A/B, Undo et le rappel des phases en Hold. Tester en station le routage, les transitions, le rendu hors ligne et le rappel de session. La qualité musicale reste à évaluer.

@@ -81,3 +81,5 @@ Simulation muette. Les niveaux, la détection à la cadence d’affichage et les
 ## Portée du prototype 0.1.0
 
 Les choix sont stockés à partir de zéro, notamment Stages (0, 1, 2 pour 4, 6, 8). Le rappel actuel couvre les paramètres et le programme. A/B, Undo, la phase figée et la vue personnalisée restent à intégrer. L’automation est lue en début de bloc.
+
+Les variantes de position de Drive et les facteurs de suréchantillonnage sont réservés au banc de comparaison hors ligne. Les 25 paramètres, les six programmes et le format de session restent inchangés.
