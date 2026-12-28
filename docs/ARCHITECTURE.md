@@ -1,6 +1,6 @@
 # Convect — Architecture proposée
 
-Phase de conception. Les trois moteurs partagent une façade et un seul est sélectionné à la fois. Le ducking et la priorité Apple Silicon sont acquis. Les réglages de boucle, la latence et les modèles ci-dessous sont des hypothèses à valider à l’écoute.
+Le prototype est décrit dans [IMPLEMENTATION.md](IMPLEMENTATION.md). Les trois moteurs partagent une façade et un seul est sélectionné à la fois. Le ducking et la priorité Apple Silicon sont acquis. Les réglages de boucle, la latence et les modèles ci-dessous sont des hypothèses à valider à l’écoute.
 
 ## Routage commun
 
@@ -40,11 +40,11 @@ Moteur C++ sans JUCE, adaptateur JUCE pour bus, tempo, paramètres et état, vue
 
 Proposition d’identifiants à vérifier avant publication — code produit Cvct, CLAP et bundle org.convect.audio.modulation, état ConvectState v1, banque utilisateur Convect/Presets dans le dossier de données de l’utilisateur. Aucun accès aux répertoires voisins au lancement.
 
-D’après THIRD_PARTY.md de Confine, évaluer JUCE 9.0.7 sous AGPL-3.0 et le code familial AGPL-3.0-only en conservant les notices. Reprendre le découpage des cibles CMake et les tests moteur indépendants, figer les révisions dans le nouveau projet. Pont clap-juce-extensions cacbc07, CLAP 1.2.10, helpers et SDK VST3 3.8.0 sous MIT selon cet inventaire. Tester spécifiquement le bus auxiliaire et la restauration des identifiants par format. La maquette embarque IBM Plex Sans sous OFL-1.1 avec sa notice. Aucune dépendance audio intégrée à ce stade.
+D’après THIRD_PARTY.md de Confine, évaluer JUCE 9.0.7 sous AGPL-3.0 et le code familial AGPL-3.0-only en conservant les notices. Reprendre le découpage des cibles CMake et les tests moteur indépendants, figer les révisions dans le nouveau projet. Pont clap-juce-extensions cacbc07, CLAP 1.2.10, helpers et SDK VST3 3.8.0 sous MIT selon cet inventaire. Tester spécifiquement le bus auxiliaire et la restauration des identifiants par format. La maquette embarque IBM Plex Sans sous OFL-1.1 avec sa notice. Les révisions intégrées figurent dans les sous-modules Git.
 
 | Priorité | Système | Architecture | Formats prévus | Compilé | Validé en hôte |
 |---|---|---|---|---|---|
-| 1 | macOS | arm64 | AU, VST3, CLAP | Non | Non |
+| 1 | macOS | arm64 | AU, VST3, CLAP | Oui, Release | Non |
 | 2 | macOS | x86-64 | AU, VST3, CLAP | Non | Non |
 | 2 | Windows et Linux | x86-64 | VST3, CLAP | Non | Non |
 | 3 | Windows et Linux | arm64 | VST3, CLAP selon hôtes et SDK | Non | Non |

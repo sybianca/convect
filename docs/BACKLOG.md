@@ -4,7 +4,11 @@
 
 Maquette autonome de 1 000 × 746 px, captures des trois modes et documents de conception. Vérifications dans Chromium local avec Playwright sur la maquette muette. Les six rappels, le passage entre moteurs, le déplacement simultané de Center et Depth, Undo, A/B et la déconnexion du kick ont été exercés. À phase figée, des comparaisons du canevas ont vérifié que supprimer Feedback ou Drive change séparément l’image. Captures relues après ajustement de l’échelle Chorus.
 
-## Étapes futures, sans implémentation dans cette phase
+## Suivi du prototype
+
+Les trois moteurs, la boucle à fréquence native, le ducking et les six réglages sont intégrés. Voir [les essais réalisés](TESTING.md). Priorité au banc comparatif à niveau compensé et aux relevés pour la vue native.
+
+## Critères de validation
 
 1. **Banc d’écoute** — Préparer une note mono, une nappe, une boucle sèche et un kick séparé à 120 BPM. Comparer à l’aveugle en stéréo puis en mono, avec compensation externe à ±0,3 LU sur le même extrait. Consigner le niveau crête et les impressions à Mix 15 %, 50 % et 100 %. Retenir un réglage épais qui reste identifiable à faible Mix sans vibrato gênant.
 2. **Moteurs propres**, après 1 — Vérifier les retards par impulsion, le nombre de creux du phaser et la fréquence du premier creux du flanger à Hold et Feedback nul. Cible à 48 kHz, écart inférieur à 2 % sous 5 kHz par rapport au modèle numérique. Comparer I, II, I+II en écoute mono. Tester le passage par zéro dans une branche isolée et mesurer son coût avant toute décision.

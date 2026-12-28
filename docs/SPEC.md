@@ -77,3 +77,7 @@ Ouvrir ui/mockup.html. Glisser les potentiomètres verticalement ou utiliser les
 Classic et Extreme rappellent les presets du moteur. Try ducking règle Effect à 85 %, Dry à 20 % et choisit Sidechain. Couper Kick routed pour observer le retour à zéro. Réactiver puis choisir Input pour comparer.
 
 Simulation muette. Les niveaux, la détection à la cadence d’affichage et les trajectoires idéalisées ne mesurent aucun son. Le peigne est limité à 16 traces par canal. Les creux ignorent la saturation, Tone, la balance et la phase de retour. A/B et Undo restent en mémoire volatile. La maquette réinitialise Center et la variante lors du changement de moteur et conserve les autres commandes, le sélecteur indique le preset de base. La version audio devra mémoriser chaque centre. Le tempo de démonstration reste fixe.
+
+## Portée du prototype 0.1.0
+
+Les choix sont stockés à partir de zéro, notamment Stages (0, 1, 2 pour 4, 6, 8). Le rappel actuel couvre les paramètres et le programme. A/B, Undo, la phase figée et la vue personnalisée restent à intégrer. L’automation est lue en début de bloc.

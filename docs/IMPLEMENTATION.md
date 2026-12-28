@@ -1,0 +1,18 @@
+# Premier prototype audio 0.1.0
+
+Astra a intégré le moteur stéréo, les transitions, la boucle, le mixage, JUCE, les formats et les tests d’ensemble. Trois agents Luna ont livré respectivement les paramètres et le chorus, la modulation et le flanger, le ducking et le phaser. La revue a séparé le direct du phaser et corrigé le nombre de lectures du chorus ainsi que ses excursions aux bornes.
+
+## Ce qui fonctionne dans le code
+
+- Le moteur reçoit des blocs flottants en place. Un pointeur droit nul désigne une piste mono. Le bus auxiliaire facultatif est lu avant écriture. L’adaptateur transmet le tempo, la signature et un instantané des 25 paramètres par bloc.
+- Les six programmes usine alimentent les trois moteurs. Le premier chargement utilise Thermal Bloom. Le navigateur de programmes dépend encore de l’hôte. L’éditeur générique JUCE expose les commandes simultanément.
+- ConvectState v1 contient le numéro de programme et les valeurs physiques par identifiant. Les champs absents retrouvent Init. Les autres versions sont ignorées.
+- Les trois bundles arm64 sont produits sous build/Convect_artefacts/Release avec signature locale ad hoc. Aucune installation automatique.
+
+## Réutilisation
+
+Confine fournit le modèle de rampe linéaire et le détecteur adapté aux deux branches. Contort fournit les conventions de séparation CMake, d’identification et de signature. Les deux utilisent une vue native et des validateurs hors hôte. Knob, SourceSwitch, DuckMeter et CompareBar de Confine sont candidats au portage après découplage de leur contexte. Les sources et licences sont recensées dans THIRD_PARTY.md à la racine.
+
+## Suite
+
+Comparer à niveau égal la saturation interne et celle de sortie, mesurer le repliement et l’accordage, puis choisir le suréchantillonnage. Préparer les relevés atomiques pour les lignes de flux et la réduction. Porter la vue, les gestes, A/B, Undo et le rappel des phases en Hold. Tester en station le routage, les transitions, le rendu hors ligne et le rappel de session. La qualité musicale reste à évaluer.
