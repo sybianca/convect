@@ -116,6 +116,13 @@ int main() {
     CHECK(processor->getCurrentProgram()==5);
     button("B");
     CHECK(processor->getCurrentProgram()==0);
+    auto* bank=dynamic_cast<ComboBox*>(panel.findChildWithID("preset"));
+    CHECK(bank && bank->getSelectedId()==1);
+    button("Flanger");
+    CHECK(bank->getSelectedId()==0 && bank->getText().startsWith("Flanger"));
+    CHECK(processor->getCurrentProgram()==0);
+    button("Undo");
+    CHECK(bank->getSelectedId()==1 && bank->getText().startsWith("Chorus"));
     button("Flanger");
     button("Negative");
     CHECK(model.get(Param::feedback)<0);

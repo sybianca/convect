@@ -1,6 +1,6 @@
 # 0004 — Éditeur natif et mesures
 
-La vue reprend la surface de 1 000 × 704 points de la maquette après retrait des 42 points réservés à la démonstration. La fenêtre redimensionnable garde les proportions entre 750 × 528 et 1 500 × 1 056. IBM Plex Sans est intégrée au binaire sous OFL. Le sélecteur conserve le nom du programme de départ après modification.
+La vue reprend la surface de 1 000 × 704 points de la maquette après retrait des 42 points réservés à la démonstration. La fenêtre redimensionnable garde les proportions entre 750 × 528 et 1 500 × 1 056. IBM Plex Sans est intégrée au binaire sous OFL. Le sélecteur conserve le nom du programme de départ tant que le mode correspond. Sinon il indique le mode actif suivi de « Edited ». Les flèches continuent de parcourir la banque depuis le programme de départ.
 
 ## Séparation des horloges
 

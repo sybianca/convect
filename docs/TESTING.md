@@ -91,7 +91,7 @@ python3 -B tools/duck.py
 - Les 16 points de référence de MetersTest proviennent de Confine 1b2580a à 48 kHz. Ils couvrent les deux branches pendant les rampes, l’attaque et le relâchement à 0,01 dB près. Le test vérifie les maxima et la consommation des mesures aux trois facteurs. RealtimeTest instrumente aussi la publication.
 - Le script duck.py produit six WAV dans build/ducking avec la même atténuation globale. Une nappe Thermal Bloom reçoit un kick externe à 120 BPM de 1 à 5 s, Effect 85 %, Dry 20 %, seuil −18 dBFS, Release 150 ms. Les fichiers mix-before et mix-after ajoutent le kick après traitement. Les signaux flottants de piste sont identiques au témoin avec le bus déconnecté puis après relâchement à partir de 5 s. Le kick déclenche bien la réduction.
 - Apple M4, moyenne de 20 captures du graphique seul à échelle normale et double, respectivement 0,67 et 1,89 ms en chorus, 2,30 et 6,47 ms en flanger, 1,18 et 3,46 ms en phaser. Ces mesures hors écran excluent la composition de la fenêtre dans une station.
-- VST3 réussi sous pluginval niveaux 5 et 10. CLAP compte 32 réussites, 11 cas ignorés, un avertissement et aucun échec. Le contrôle visuel détaillé en station reste à réaliser.
+- VST3 réussi sous pluginval niveaux 5 et 10. CLAP compte 32 réussites, 11 cas ignorés, un avertissement et aucun échec. Voir aussi le contrôle ergonomique ci-dessous.
 
 ## Installation et REAPER sur Mac M4
 
@@ -125,6 +125,15 @@ Le rendu stéréo 24 bits dure 120 secondes. AU, VST3 et CLAP occupent chacun 40
 
 ### Rappel du bypass CLAP
 
-Avec le bypass interne AU et VST3 et le bypass hôte CLAP (`TrackFX_SetEnabled`), la différence maximale par rapport au pad vaut zéro sur les deux canaux après réouverture, pour le bypass comme pour Mix à zéro. Le projet local correspondant est Convect-final.RPP.
+Le projet de régression Convect-native.RPP a été rouvert avec la correction, en modifiant uniquement le chemin de rendu. L’écart crête CLAP par rapport au pad passe de 0,221 à zéro. Le scénario de scripts/reaper-validation.lua vérifie désormais le bypass interne sur les trois formats, FX CLAP actif. Les anciennes sessions avec les deux bypass engagés exigent de désactiver les deux pour entendre l’effet. Voir [ADR 0005](adr/0005-bypass-clap.md).
 
-Cas distinct reproduit dans Convect-native.RPP. L’écriture directe de Bypass par `TrackFX_SetParamNormalized` sur CLAP pendant la lecture donne bien 1 avant sauvegarde, avec le FX activé. Après réouverture, le rendu reste traité (écart crête 0,221). Utiliser la case de bypass de REAPER pour conserver cet état. La cause entre hôte, pont et processeur reste à isoler. Ces tests ne couvrent pas les gestes dans l’éditeur ni la navigation au clavier.
+### Ergonomie en lecture dans REAPER
+
+Essais interactifs dans la fenêtre flottante CLAP sur la piste de ducking, master coupé, affichage Retina 2×. Contrôles effectués à la taille initiale et après réduction à environ 75 %.
+
+- Parcours des six presets dans B. Undo revient de Soft Current à Molten Glass. A rappelle Thermal Bloom et son routage Sidechain. Le bouton Bypass passe de Off à On puis Off sans désactiver le FX hôte.
+- Après libération de Hold, un glisser sur le graphique fait passer Center de 17 à 22,50 ms et Depth de 0 à 44,57 %. La flèche haut fait passer Mix de 48 à 49 %. Tab déplace le focus visible sur Output.
+- Sync remplace Rate par Division. Negative inverse le feedback de +68 à −68 %. Les huit étages du Phaser, les graduations logarithmiques et le panneau de ducking restent visibles à taille réduite. Le témoin de réduction affiche notamment 2,3 dB pendant la boucle.
+- L’essai a révélé un ancien nom de mode dans la banque après édition manuelle. L’éditeur indique désormais le mode actif suivi de « Edited » quand le mode diffère du preset de départ. Le test EditorTest couvre ce libellé et son annulation.
+
+Les essais AU et VST3 couvrent l’ouverture de fenêtre et l’automation. Les gestes détaillés ci-dessus ont été effectués en CLAP uniquement.

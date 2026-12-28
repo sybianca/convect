@@ -80,6 +80,7 @@ public:
         addAndMakeVisible(bank);
         bank.setBounds(392,9,205,30);
         bank.setName("Preset");
+        bank.setComponentID("preset");
         for (int i=0;i<6;++i)
             bank.addItem(juce::String(names[i/2])+juce::String::fromUTF8(" · ")+presetNames[i],i+1);
         bank.onChange=[this] { if (bank.getSelectedId()) model.load(bank.getSelectedItemIndex()); refresh(false); };
@@ -127,7 +128,12 @@ public:
         const int choice=mode==0 ? int(p[P::chorus_style]) : mode==2 ? int(p[P::stages]) :
                          p[P::feedback]==0 ? -1 : int(p[P::feedback]<0);
         const auto on=[](juce::TextButton* btn,bool v){btn->setToggleState(v,juce::dontSendNotification);};
-        bank.setSelectedId(state.index+1,juce::dontSendNotification);
+        // Mode changes preserve the last factory program for navigation and Undo.
+        if (state.index/2 == mode)
+            bank.setSelectedId(state.index+1,juce::dontSendNotification);
+        else
+            bank.setText(juce::String(names[mode])+juce::String::fromUTF8(" · Edited"),
+                         juce::dontSendNotification);
         on(a,!state.b); on(b,state.b); on(sync,p[P::sync]); on(hold,p[P::hold]); on(bypass,p[P::bypass]);
         undo->setEnabled(state.canUndo);
         for (int i=0;i<3;++i) {
