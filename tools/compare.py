@@ -64,7 +64,7 @@ def player(folder):
                                                   json.dumps(files)+';\n',1))
 
 
-def compare(binary, folder, mix, seed, factor, quality=False):
+def compare(binary, folder, mix, seed, factor, quality=False, realtime=False):
     folder.mkdir(exist_ok=True, parents=True)
     rng = random.Random(seed)
     rows = []
@@ -78,8 +78,11 @@ def compare(binary, folder, mix, seed, factor, quality=False):
         takes = []
         for variant in variants:
             route, scale = ('sum',variant) if quality else (variant,factor)
-            audio, seconds = render(binary, signal, preset, route, scale,
-                                    **({} if mix is None else {'mix':mix}))
+            settings = {} if mix is None else {'mix':mix}
+            if realtime:
+                settings['os'] = scale
+                scale = 1
+            audio, seconds = render(binary, signal, preset, route, scale, **settings)
             takes.append((audio, *meter(audio), seconds))
         # One common target, lowered for the whole trio if headroom demands it.
         target = min(-20., *(lu - tp - 2 for _,lu,tp,_ in takes))
@@ -110,7 +113,8 @@ def compare(binary, folder, mix, seed, factor, quality=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--binary', type=Path, default=Path('build-engine/convect-render'))
-    parser.add_argument('--out', type=Path, default=Path('build/listening'))
+    parser.add_argument('--out', type=Path)
+    parser.add_argument('--realtime', action='store_true', help='Employer le convertisseur temps réel du plugin')
     parser.add_argument('--seed', type=int, default=9137)
     parser.add_argument('--factor', type=int, choices=[1,2,4], default=1)
     parser.add_argument('--mix', type=int, choices=range(101))
@@ -118,4 +122,5 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.quality and args.factor != 1:
         parser.error('Choisir --quality ou --factor')
-    compare(args.binary, args.out, args.mix, args.seed, args.factor, args.quality)
+    folder = args.out or Path('build/realtime/listening' if args.realtime else 'build/listening')
+    compare(args.binary, folder, args.mix, args.seed, args.factor, args.quality, args.realtime)

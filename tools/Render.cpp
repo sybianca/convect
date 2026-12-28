@@ -20,7 +20,7 @@ int main(int argc, char** argv) try {
         return out.flush() ? 0 : 1;
     }
     if (argc < 6) {
-        std::cerr << "source SCENE OUT | IN OUT RATE PRESET sum|return|output [id=value ...]\n";
+        std::cerr << "source SCENE OUT | IN OUT RATE PRESET sum|return|output [os=1|2|4] [id=value ...]\n";
         return 2;
     }
     const int rate = std::stoi(argv[3]), index = std::stoi(argv[4]);
@@ -28,8 +28,13 @@ int main(int argc, char** argv) try {
     if ((rate!=48000 && rate!=96000 && rate!=192000) || index<0 || index>=6 ||
         (route!="sum" && route!="return" && route!="output")) return 2;
     auto p = preset(index);
+    int factor = 1;
     for (int i=6; i<argc; ++i) {
         const std::string arg(argv[i]);
+        if (arg == "os=1" || arg == "os=2" || arg == "os=4") {
+            factor = arg.back()-'0';
+            continue;
+        }
         const auto sep = arg.find('=');
         const auto it = std::find_if(specs.begin(),specs.end(),[&](auto& s){return arg.substr(0,sep)==s.id;});
         if (sep==std::string::npos || it==specs.end()) return 2;
@@ -47,13 +52,17 @@ int main(int argc, char** argv) try {
     auto r = l;
     Engine engine;
     engine.prepare(rate,route=="sum" ? Placement::Sum :
-                       route=="return" ? Placement::Return : Placement::Output);
+                       route=="return" ? Placement::Return : Placement::Output,factor);
+    // Flush the actual causal converters, then trim only the declared latency.
+    const size_t latency = engine.latencySamples();
+    l.resize(l.size()+latency);
+    r.resize(r.size()+latency);
     const auto start = std::chrono::steady_clock::now();
     for (size_t i=0; i<l.size(); i+=128)
         engine.process(l.data()+i,r.data()+i,nullptr,nullptr,int(std::min<size_t>(128,l.size()-i)),p);
     std::cout << std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count() << '\n';
     std::ofstream out(argv[2],std::ios::binary);
-    for (size_t i=0; i<l.size(); ++i) {
+    for (size_t i=latency; i<l.size(); ++i) {
         if (!std::isfinite(l[i]) || !std::isfinite(r[i])) return 1;
         const float frame[]{l[i],r[i]};
         out.write(reinterpret_cast<const char*>(frame),sizeof(frame));

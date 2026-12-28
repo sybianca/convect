@@ -17,6 +17,10 @@ Confine fournit le modèle de rampe linéaire et le détecteur adapté aux deux 
 
 Terra a extrait la non-linéarité et ses tests. Luna a préparé les signaux synthétiques et le lecteur. Astra a intégré les chemins, corrigé la continuité à Drive nul, stabilisé le signal de référence et synchronisé les trois lectures. Les 63 [rendus reproductibles](TESTING.md) comparent la position du Drive, le Mix et les facteurs de suréchantillonnage. Voir [les mesures](adr/0002-saturation.md).
 
+## Phase 3 — Suréchantillonnage temps réel
+
+Terra a adapté le filtre de Contort. Luna a préparé le banc CPU et les tests de latence. Astra a intégré la conversion, aligné les commandes et les signaux, complété les essais par impulsion, mesuré les trois formats et retenu le 2× provisoire. Les [résultats](adr/0003-surechantillonnage.md) distinguent le coût du moteur, la latence déclarée et les essais restant en station.
+
 ## Suite
 
-Recueillir les préférences à l’aveugle et mesurer les conversions en temps réel avant de choisir le suréchantillonnage. Préparer les relevés atomiques pour les lignes de flux et la réduction. Porter la vue, les gestes, A/B, Undo et le rappel des phases en Hold. Tester en station le routage, les transitions, le rendu hors ligne et le rappel de session. La qualité musicale reste à évaluer.
+Recueillir les préférences à l’aveugle et confirmer le compromis de qualité. Préparer les relevés atomiques pour les lignes de flux et la réduction. Porter la vue, les gestes, A/B, Undo et le rappel des phases en Hold. Tester en station le routage, les transitions, le rendu hors ligne et le rappel de session. La qualité musicale reste à évaluer.

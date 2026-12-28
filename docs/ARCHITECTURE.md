@@ -49,4 +49,4 @@ D’après THIRD_PARTY.md de Confine, évaluer JUCE 9.0.7 sous AGPL-3.0 et le co
 | 2 | Windows et Linux | x86-64 | VST3, CLAP | Non | Non |
 | 3 | Windows et Linux | arm64 | VST3, CLAP selon hôtes et SDK | Non | Non |
 
-Le [banc de saturation](adr/0002-saturation.md) sélectionne le placement de Drive à la préparation du moteur. Seul le traitement de la somme à fréquence native est exposé dans les formats audio actuels.
+Le [banc de saturation](adr/0002-saturation.md) sélectionne le placement de Drive à la préparation du moteur. Les formats actuels saturent la somme et suréchantillonnent la branche humide en 2× par défaut. Le direct et le bypass sont alignés sur les 48 échantillons déclarés. Voir [ADR 0003](adr/0003-surechantillonnage.md).

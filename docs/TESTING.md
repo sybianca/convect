@@ -54,3 +54,25 @@ Les trois signaux synthétiques originaux sont une nappe pour Thermal Bloom, des
 Le script probe.py écrit alias.csv, ring.csv et tuning.csv. Voir [l’analyse et les limites](adr/0002-saturation.md). Les mesures temporelles excluent les conversions et les entrées-sorties.
 
 Les 11 tests Release passent. RoutingTest couvre notamment l’indépendance du direct et la conservation des états en saturation de sortie. StabilityTest couvre 24 configurations sur 30 secondes, aux deux polarités, avec Drive nul puis 20 dB pour les trois placements. Le lecteur a été testé automatiquement dans Chrome sans sortie sonore, avec neuf décodages, sélection des pistes, pause, reprise, mono et désactivation de boucle. VST3 validé à nouveau au niveau 5, CLAP inchangé avec un avertissement et aucun échec. Aucun verdict d’écoute à ce stade.
+
+## Phase 3 — Temps réel
+
+Le moteur et les outils utilisent les mêmes commandes de compilation que ci-dessus. Pour reproduire les mesures, arrêter les autres traitements lourds avant les trois passages.
+
+```sh
+mkdir -p build/realtime
+for pass in 1 2 3; do
+  build-engine/convect-bench > "build/realtime/bench-$pass.csv"
+done
+python3 tools/bench_summary.py build/realtime/bench-{1,2,3}.csv > build/realtime/summary.csv
+python3 -B tools/probe.py --realtime
+python3 -B tools/compare.py --quality --realtime --seed 418
+```
+
+Le lecteur autonome build/realtime/listening/listen.html compare les trois facteurs avec un gain externe constant par extrait. Les rendus antérieurs sous build/listening restent séparés. Le banc utilise CLOCK_THREAD_CPUTIME_ID sur macOS avec repli sur l’horloge CPU du processus si indisponible. Voir [mesures et protocole](adr/0003-surechantillonnage.md).
+
+Pour les formats, configurer avec -DCONVECT_BUILD_PLUGIN=ON et -DCONVECT_OVERSAMPLING=2 (ou 1 ou 4). Sous macOS, les tests HostLatency chargent les bundles directement sans installation. La création locale de l’Audio Unit nécessite l’accès aux services audio système.
+
+- 14 tests moteur et 3 tests de format réussis sur le build 2×. Contrôles de latence des trois formats réussis à 1×, 2× et 4×, à 48 kHz. Les impulsions vérifient séparément le direct, le bypass et la sortie retardée du flanger aux cinq fréquences. Le ducking et le bypass automatisé sont comparés au 1× décalé.
+- RealtimeTest compare des blocs de 2 048 à des découpages irréguliers sous automation. Aucune allocation ou libération via les opérateurs C++ ordinaires instrumentés dans le moteur. Cette vérification exclut les allocations alignées, malloc direct, verrous et wrappers hôte.
+- Pluginval niveau 5 affiche une latence de 0 dans sa fiche VST3. Le test direct de IAudioProcessor::getLatencySamples renvoie bien 48 avant et après activation en 2×. La compensation dans une station reste à vérifier.
