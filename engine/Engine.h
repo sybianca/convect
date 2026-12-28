@@ -8,6 +8,7 @@
 #include "Parameters.h"
 #include "Ramp.h"
 #include "Saturation.h"
+#include "Oversampler.h"
 
 namespace convect {
 
@@ -77,14 +78,35 @@ class Engine {
     std::array<Ramp,specs.size()> ramps;
     Ramp speed;
     Parameters p;
+    // A single converter pair per channel, shared by both chains during fades.
+    Oversampler converters[2];
+    int factor = 1;
+    struct Frame {
+        Parameters controls;
+        Ducker::Gains duck;
+        float original[2]{}, dry[2]{}, hz{};
+        Mode mode{};
+    };
+    static constexpr int historySize = 73;
+    std::array<Frame,historySize> history{};
+    int cursor{}, priming{};
+    const Frame& delayed(int samples) const noexcept {
+        return history[(cursor + historySize - samples) % historySize];
+    }
 
 public:
-    void prepare(double fs, Placement routing = Placement::Sum) {
+    int latencySamples() const noexcept { return converters[0].latencySamples(); }
+
+    void prepare(double fs, Placement routing = Placement::Sum, int oversampling = 1) {
+        factor = oversampling == 2 || oversampling == 4 ? oversampling : 1;
+        for (auto& converter : converters) converter.prepare(factor);
+        cursor = 0;
+        priming = latencySamples()/2;
         placement = routing;
         if (!(fs > 0) || !std::isfinite(fs)) fs = 48000;
         for (auto& chain : chains)
-            for (auto& ch : chain.channels) ch.prepare(fs);
-        lfo.prepare(fs);
+            for (auto& ch : chain.channels) ch.prepare(fs*factor);
+        lfo.prepare(fs*factor);
         detector.prepare(fs);
         fadeLength = std::max(1,int(std::lround(.04*fs)));
         rampLength = std::max(1,int(std::lround(.02*fs)));
@@ -109,6 +131,11 @@ public:
         if (fresh) {
             chains[active].start(requested);
             speed.reset(std::log(hz));
+            Frame initial;
+            initial.controls = target;
+            initial.hz = hz;
+            initial.mode = requested;
+            history.fill(initial);
             fresh = false;
         }
         speed.setTarget(std::log(hz),rampLength);
@@ -118,11 +145,6 @@ public:
                 float v = ramps[i].next();
                 p.values[i] = specs[i].logarithmic ? std::exp(v) : v;
             }
-            if (!remaining && requested != chains[active].mode) {
-                chains[1-active].start(requested);
-                remaining = fadeLength;
-            }
-            const float fade = 1 - float(remaining)/fadeLength;
             const float original[2]{safe(left[j]),safe(right ? right[j] : left[j])};
             const float in = gain(p[P::input]);
             const float x[2]{safe(original[0]*in), safe(original[1]*in)};
@@ -131,25 +153,44 @@ public:
                 : std::max(std::abs(x[0]),std::abs(x[1]));
             const auto duck = detector.process(peak,p[P::duck_threshold],p[P::duck_release],
                                                p[P::duck]/100,p[P::duck_dry]/100);
-            float wet[2];
-            for (int c=0; c<2; ++c) {
-                const float offset = c*p[P::offset];
-                const float a = lfo.sine(false,offset), b = lfo.sine(true,offset);
-                auto run = [&](Chain& chain,float amount) {
-                    return chain.channels[c].tick(chain.mode,x[c],p,a,b,amount,placement);
-                };
-                wet[c] = run(chains[active],1);
-                if (remaining) wet[c] = std::lerp(wet[c],run(chains[1-active],fade),fade);
+            history[cursor] = {p, duck, {original[0],original[1]}, {x[0],x[1]},
+                               std::exp(speed.next()), requested};
+            // Align controls with the interpolation filter, and the direct path,
+            // bypass and ducking envelope with the complete round trip.
+            const auto& internal = delayed(latencySamples()/2);
+            const auto& out = delayed(latencySamples());
+            const auto& controls = internal.controls;
+            if (!remaining && internal.mode != chains[active].mode) {
+                chains[1-active].start(internal.mode);
+                remaining = fadeLength;
             }
+            const float fade = 1 - float(remaining)/fadeLength;
+            float wet[2];
+            const auto startPhase = lfo;
+            for (int c=0; c<2; ++c) {
+                const float offset = c*controls[P::offset];
+                lfo = startPhase;
+                wet[c] = converters[c].process(x[c], [&](float up) noexcept {
+                    const float a = lfo.sine(false,offset), b = lfo.sine(true,offset);
+                    lfo.advance(internal.hz,priming || controls[P::hold]!=0);
+                    auto run = [&](Chain& chain,float amount) {
+                        return chain.channels[c].tick(chain.mode,up,controls,a,b,amount,placement);
+                    };
+                    const auto first = run(chains[active],1);
+                    return remaining ? std::lerp(first,run(chains[1-active],fade),fade) : first;
+                });
+            }
+            if (priming) --priming;
             if (remaining && --remaining == 0) active = 1-active;
-            lfo.advance(std::exp(speed.next()),p[P::hold]!=0);
-            const float mid = .5f*(wet[0]+wet[1]), side = .005f*p[P::width]*(wet[0]-wet[1]);
+            const auto& post = out.controls;
+            const float mid = .5f*(wet[0]+wet[1]), side = .005f*post[P::width]*(wet[0]-wet[1]);
             auto mix = [&](int c,float w) {
-                const float y = std::lerp(x[c]*duck.dry,w*duck.effect,p[P::mix]/100);
-                return safe(std::lerp(safe(y*gain(p[P::output])),original[c],p[P::bypass]));
+                const float y = std::lerp(out.dry[c]*out.duck.dry,w*out.duck.effect,post[P::mix]/100);
+                return safe(std::lerp(safe(y*gain(post[P::output])),out.original[c],post[P::bypass]));
             };
             left[j] = mix(0,right ? mid+side : mid);
             if (right) right[j] = mix(1,mid-side);
+            cursor = (cursor+1)%historySize;
         }
     }
 };

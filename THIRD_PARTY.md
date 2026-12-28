@@ -1,6 +1,6 @@
 # Composants et licences
 
-Les adaptations de Ramp et Ducker de Confine et les conventions CMake de Contort suivent AGPL-3.0-only (voir LICENSE). Les licences des dépendances restent dans leurs sous-modules. La notice de police figure dans la maquette.
+Les adaptations de Ramp et Ducker de Confine et les adaptations du filtre demi-bande de Oversampler.h et des conventions CMake de Contort suivent AGPL-3.0-only (voir LICENSE). Les licences des dépendances restent dans leurs sous-modules. La notice de police figure dans la maquette.
 
 | Component | Version | Licence | Used in |
 | --- | --- | --- | --- |
