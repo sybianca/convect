@@ -59,10 +59,7 @@ local function main()
                 expected[#expected+1]={t,fx,i,v,label,name}
             end
             if n~=5 then set('Hold',1) set('Depth',0) end
-            if n==1 and fmt=='CLAP' then
-                -- REAPER restores its own bypass flag when loading CLAP state.
-                r.TrackFX_SetEnabled(t,fx,false)
-            elseif n==1 then set('Bypass',1)
+            if n==1 then set('Bypass',1)
             elseif n==2 then set('Mix',0)
             elseif n==4 then
                 set('Duck Source',1)
@@ -96,7 +93,7 @@ local function main()
     r.UpdateArrange()
 end
 local function finish()
-    assert(not r.TrackFX_GetEnabled(r.GetTrack(0,11),0),'CLAP host bypass')
+    assert(r.TrackFX_GetEnabled(r.GetTrack(0,11),0),'CLAP FX must stay enabled')
     for _,e in ipairs(expected) do
         local v=r.TrackFX_GetParamNormalized(e[1],e[2],e[3])
         if math.abs(v-e[4])>.001 then log('MISMATCH',e[5],e[6],v,e[4]) end
@@ -130,6 +127,7 @@ local function play()
     r.SetEditCurPos(pos,true,false)
     r.OnPlayButton()
     local start=r.time_precise()
+    local restarted=false
     local step=0
     local automation=r.GetTrack(0,5*j)
     r.TrackFX_Show(automation,0,3)
@@ -138,12 +136,20 @@ local function play()
         if not active() then return end
         peak=math.max(peak,r.Track_GetPeakInfo(tr,0))
         advanced=math.max(advanced,r.GetPlayPosition()-pos)
+        -- REAPER may stop the transport while finishing command-line startup.
+        if not restarted and advanced==0 and r.time_precise()-start>1 and r.GetPlayState()==0 then
+            restarted=true
+            r.SetEditCurPos(pos,true,false)
+            r.OnPlayButton()
+            start=r.time_precise()
+        end
         if advanced>=8.7+step*2 and step<4 then
             local _,mode=r.TrackFX_GetFormattedParamValue(automation,0,param(automation,0,'Mode'),'')
             log('mode',j,step,mode)
             step=step+1
         end
         if advanced<14.9 and r.time_precise()-start<18 then r.defer(sample) return end
+        if step~=4 or peak==0 then log('ERROR','incomplete playback',j) end
         log('editor',j,r.TrackFX_GetFloatingWindow(automation,0)~=nil)
         r.TrackFX_Show(automation,0,2)
         local _,pdc=r.TrackFX_GetNamedConfigParm(tr,0,'pdc')

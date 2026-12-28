@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include <juce_audio_utils/juce_audio_utils.h>
+#include <clap-juce-extensions/clap-juce-extensions.h>
 #include "Engine.h"
 #include "Editor.h"
 
@@ -17,7 +18,7 @@ static StringArray labels(Param p) {
     }
 }
 
-class Processor final : public AudioProcessor, public ui::Model {
+class Processor final : public AudioProcessor, public clap_juce_extensions::clap_properties, public ui::Model {
     Engine engine;
 public:
     Processor() : AudioProcessor(BusesProperties()
@@ -93,7 +94,11 @@ public:
         if (frame.valid) meters.publish(frame);
     }
 
-    AudioProcessorParameter* getBypassParameter() const override { return controls[paramIndex(Param::bypass)]; }
+    AudioProcessorParameter* getBypassParameter() const override {
+        // REAPER overwrites CLAP_PARAM_IS_BYPASS with its FX switch on project load.
+        // Keep our automatable, latency-compensated bypass independent in CLAP.
+        return is_clap ? nullptr : controls[paramIndex(Param::bypass)];
+    }
     const String getName() const override { return "Convect"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }

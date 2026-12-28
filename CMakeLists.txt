@@ -49,7 +49,7 @@ if(CONVECT_BUILD_PLUGIN)
   endif()
   set_property(SOURCE plugin/Processor.cpp APPEND PROPERTY COMPILE_DEFINITIONS CONVECT_OVERSAMPLING=${CONVECT_OVERSAMPLING})
   target_compile_definitions(Convect PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
-  target_link_libraries(Convect PRIVATE convect-engine juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags)
+  target_link_libraries(Convect PRIVATE convect-engine clap_juce_extensions juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags)
   clap_juce_extensions_plugin(TARGET Convect CLAP_ID org.convect.audio.modulation CLAP_FEATURES audio-effect chorus flanger phaser stereo)
 endif()
 

@@ -50,6 +50,22 @@ static int clapLatency(CFBundleRef bundle,const char* path) {
         [](const clap_host_t*,const char*) -> const void* {return nullptr;},noop,noop,noop};
     auto plugin = factory->create_plugin(factory,&host,"org.convect.audio.modulation");
     REQUIRE(plugin && plugin->init(plugin));
+    // A merged CLAP bypass lets REAPER discard the saved internal value.
+    auto params = (const clap_plugin_params_t*)plugin->get_extension(plugin,CLAP_EXT_PARAMS);
+    REQUIRE(params);
+    int bypassCount = 0;
+    for (uint32_t i = 0; i < params->count(plugin); ++i) {
+        clap_param_info_t info{};
+        REQUIRE(params->get_info(plugin,i,&info));
+        REQUIRE(!(info.flags & CLAP_PARAM_IS_BYPASS));
+        if (std::strcmp(info.name,"Bypass") == 0) {
+            REQUIRE(info.flags & CLAP_PARAM_IS_AUTOMATABLE);
+            REQUIRE(info.flags & CLAP_PARAM_IS_STEPPED);
+            REQUIRE(info.min_value == 0 && info.max_value == 1);
+            ++bypassCount;
+        }
+    }
+    REQUIRE(bypassCount == 1);
     REQUIRE(plugin->activate(plugin,48000,1,128));
     auto ext = (const clap_plugin_latency_t*)plugin->get_extension(plugin,CLAP_EXT_LATENCY);
     REQUIRE(ext);
