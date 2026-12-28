@@ -7,6 +7,7 @@
 #include "Modulation.h"
 #include "Parameters.h"
 #include "Ramp.h"
+#include "Saturation.h"
 
 namespace convect {
 
@@ -19,15 +20,7 @@ class Engine {
 
     static float gain(float db) noexcept { return std::pow(10.f, db / 20); }
     static float safe(float x) noexcept { return std::isfinite(x) ? x : 0.f; }
-    static float limit(float x) noexcept {
-        const float excess = std::abs(x) - .707f;
-        return excess <= 0 ? x : std::copysign(.707f + .793f * std::tanh(excess/.793f), x);
-    }
-    static float saturate(float x, float db) noexcept {
-        if (db <= 0) return limit(x);
-        const float g = gain(db);
-        return std::lerp(limit(x), std::tanh(g*x)/g, std::min(1.f, db/3));
-    }
+    Placement placement = Placement::Sum;
 
     struct Channel {
         Chorus chorus;
@@ -48,7 +41,7 @@ class Engine {
             phaser.reset();
             dc = low = previous = 0;
         }
-        float tick(Mode m, float x, const Parameters& p, float a, float b, float fade) noexcept {
+        float tick(Mode m, float x, const Parameters& p, float a, float b, float fade, Placement routing) noexcept {
             const float depth = p[P::depth] * .01f;
             // Delay lines already break the loop. Only the all-pass needs z^-1.
             float wet = previous;
@@ -57,16 +50,16 @@ class Engine {
             dc += dcCoeff * (wet-dc);
             low += (1-std::exp(-radians*p[P::tone])) * (wet-dc-low);
             const float f = p[P::feedback] * .01f;
-            const float input = saturate(x + low * fade * 1.02f * f * (2-std::abs(f)),p[P::drive]);
+            const float input = Saturation::input(routing, x, low * fade * 1.02f * f * (2-std::abs(f)),p[P::drive]);
             if (m.type == 0) chorus.push(input);
             if (m.type == 1) flanger.push(input);
             if (m.type == 2)
-                wet = previous = limit(phaser.process(input,p[P::phaser_center],depth,a,4+2*m.variant));
+                wet = previous = Saturation::limit(phaser.process(input,p[P::phaser_center],depth,a,4+2*m.variant));
             if (!std::isfinite(wet) || !std::isfinite(low)) {
                 reset();
                 return 0;
             }
-            return wet;
+            return Saturation::output(routing,wet,p[P::drive]);
         }
     };
     struct Chain {
@@ -86,7 +79,8 @@ class Engine {
     Parameters p;
 
 public:
-    void prepare(double fs) {
+    void prepare(double fs, Placement routing = Placement::Sum) {
+        placement = routing;
         if (!(fs > 0) || !std::isfinite(fs)) fs = 48000;
         for (auto& chain : chains)
             for (auto& ch : chain.channels) ch.prepare(fs);
@@ -142,7 +136,7 @@ public:
                 const float offset = c*p[P::offset];
                 const float a = lfo.sine(false,offset), b = lfo.sine(true,offset);
                 auto run = [&](Chain& chain,float amount) {
-                    return chain.channels[c].tick(chain.mode,x[c],p,a,b,amount);
+                    return chain.channels[c].tick(chain.mode,x[c],p,a,b,amount,placement);
                 };
                 wet[c] = run(chains[active],1);
                 if (remaining) wet[c] = std::lerp(wet[c],run(chains[1-active],fade),fade);

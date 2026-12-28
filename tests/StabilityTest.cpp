@@ -4,14 +4,17 @@
 
 int main() {
     using namespace convect;
+    struct Setting { Placement route; float drive; };
+    for (const auto& setting : {Setting{Placement::Sum,0}, Setting{Placement::Sum,20},
+                                Setting{Placement::Return,20}, Setting{Placement::Output,20}})
     for (int mode=0; mode<3; ++mode) {
         for (auto sign : {-100.f,100.f}) {
             Engine engine;
-            engine.prepare(48000);
+            engine.prepare(48000,setting.route);
             auto p = preset(mode*2+1);
             p[Param::feedback] = sign;
             p[Param::mix] = 100;
-            p[Param::drive] = 0;
+            p[Param::drive] = setting.drive;
             p[Param::tone] = 16000;
             std::array<float,480> l{},r{};
             float maximum = 0;
@@ -28,7 +31,8 @@ int main() {
                     if (peak > 2.5f || (block==3099 && peak > 3.16228e-5f)) return 1;
                 }
             }
-            std::printf("mode %d feedback %.0f peak %.4f\n",mode,sign,maximum);
+            std::printf("route %d drive %.0f mode %d feedback %.0f peak %.4f\n",
+                        int(setting.route),setting.drive,mode,sign,maximum);
             if (maximum < .01f) return 1;
         }
     }
