@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The engine, without JUCE. The plug-ins are built by portability.yml, every night.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check headers and the engine
+        run: bash tools/quick-check.sh

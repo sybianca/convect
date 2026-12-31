@@ -11,3 +11,4 @@ Les adaptations de Ramp et Ducker de Confine et les adaptations du filtre demi-b
 | [clap-helpers](https://github.com/free-audio/clap-helpers), submodule of clap-juce-extensions | `a380c978f429103e08afc1d17e9efbf3e3c96ee2` | MIT, Copyright (c) 2021 Alexandre Bique | CLAP format |
 | [IBM Plex Sans](https://github.com/IBM/plex) | Fontsource 5.3.1 | OFL-1.1, Copyright IBM Corp., Reserved Font Name "Plex" | `docs/ui/mockup.html` |
 | IBM Plex Sans Regular et SemiBold | 2.0.0, copies de Confine | OFL-1.1, Copyright IBM Corp., nom réservé Plex | Police intégrée à la vue JUCE, notice dans ui/fonts/OFL.txt |
+| Confound: `.github/workflows/`, `tests/check_spdx.cmake` | `4590911` | AGPL-3.0-only | Mêmes chemins, adaptés |

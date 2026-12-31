@@ -29,6 +29,12 @@ ctest --test-dir build --output-on-failure
 
 Les trois bundles signés localement se trouvent dans `build/Convect_artefacts/Release`. Pour les installer dans le compte courant, fermer les hôtes puis lancer `bash scripts/install-macos.sh`. Le script refuse de remplacer une version différente.
 
+## Intégration continue
+
+Les pushs sur main et les pull requests lancent les [contrôles rapides](.github/workflows/ci.yml) sous Linux, sans sous-modules : en-têtes et tous les tests du moteur. `bash tools/quick-check.sh` fait de même en local.
+
+[Portability](.github/workflows/portability.yml) compile les plugins sur macOS arm64, passe tous les tests puis auval. Exécution chaque nuit à 02:17 UTC, sur les tags `v*`, ou à la demande depuis **Actions → Run workflow**.
+
 ## Documentation
 
 - [Spécification](docs/SPEC.md) et [architecture](docs/ARCHITECTURE.md)

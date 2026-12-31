@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Builds the plug-ins and runs every test on macOS arm64, the only platform supported so far (docs/ARCHITECTURE.md).
+# Every night, on version tags and on request, never on ordinary pushes.
+name: Portability
+
+on:
+  schedule:
+    - cron: '17 2 * * *' # UTC; away from the full hour, when GitHub is busiest
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portability-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  binaries:
+    name: macOS
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 500M
+      CCACHE_COMPILERCHECK: content
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Install tools on macOS
+        run: brew install --quiet ninja ccache
+      - name: Restore compiler cache
+        uses: actions/cache@v5
+        with:
+          path: .ccache
+          key: compiler-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+          restore-keys: compiler-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCONVECT_BUILD_PLUGIN=ON -DCMAKE_{C,CXX,OBJC,OBJCXX}_COMPILER_LAUNCHER=ccache
+          cmake --build build --parallel 4
+      - name: Test
+        run: ctest --test-dir build --parallel 4 --output-on-failure --no-tests=error
+      - name: Validate the AU
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          ditto "build/Convect_artefacts/Release/AU/Convect.component" ~/Library/Audio/Plug-Ins/Components/Convect.component
+          killall -9 AudioComponentRegistrar || true
+          auval -v aufx Cvct Cnfp

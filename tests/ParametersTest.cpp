@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 #include "Parameters.h"
 #include <cstdlib>
 #define CHECK(x) do { if (!(x)) std::abort(); } while (false)
